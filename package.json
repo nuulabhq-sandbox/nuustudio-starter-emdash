@@ -9,21 +9,26 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "start": "node scripts/start.mjs",
     "preview": "astro preview",
     "deploy": "astro build && wrangler deploy",
     "wrangler:config": "node scripts/wrangler-config.mjs",
     "cf-typegen": "wrangler types",
-    "typecheck": "astro check"
+    "typecheck": "astro check",
+    "preinstall": "node scripts/check-license.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.9",
+    "@astrojs/node": "^11.1.14",
     "@astrojs/react": "^7.0.0",
     "@emdash-cms/cloudflare": "^1.6.0",
     "@nuustudio/emdash": "^1.5.1",
     "astro": "^7.3.2",
     "emdash": "^1.6.0",
+    "pg": "^8.23.1",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "unstorage": "^1.17.6"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

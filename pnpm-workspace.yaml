@@ -14,3 +14,8 @@ minimumReleaseAgeExclude:
   - "@emdash-cms/*"
   - "@nuustudio/*"
 blockExoticSubdeps: true
+
+# `pnpm start` and `pnpm build` run the script and nothing else. pnpm 11 otherwise re-installs
+# before a script when its settings differ from the install's (on Railway the start runs in a
+# different environment from the build), which would reinstall everything at boot.
+verifyDepsBeforeRun: false
