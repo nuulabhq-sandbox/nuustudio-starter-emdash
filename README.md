@@ -52,8 +52,16 @@ the API token needs **Workers KV Storage (edit)** as well as Workers Scripts, D1
 
 ### Cloudflare plan
 
-The Worker is about 7.7 MB gzipped: EmDash's admin and NuuStudio's builder are served from it. That's
-over the 3 MB limit of the Workers Free plan, so the account needs **Workers Paid**. Its limit is 10 MB.
+The Worker deploys on the **Workers Free** plan. It's about 28 MiB uncompressed (7.5 MiB gzipped),
+because EmDash's admin and NuuStudio's builder are served from it. Since
+[September 2026](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/)
+Cloudflare only checks the uncompressed size, which is limited to 64 MiB on every plan. The old 3 MB
+(Free) and 10 MB (Paid) compressed limits are gone.
+
+For a client's live site, **Workers Paid** ($5/mo) is still recommended. Free allows 10 ms of CPU and
+50 subrequests (each D1 query or R2 call counts) per request, and 100,000 requests a day. Server-rendered
+pages and the admin can go over those. See Cloudflare's
+[Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
 
 ## On Railway (or any Node host)
 
