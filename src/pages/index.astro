@@ -1,0 +1,48 @@
+---
+/**
+ * Front page: the page with the slug "home". Design it in NuuStudio
+ * (Pages → Home → Edit with NuuStudio); until then its regular content shows.
+ */
+import { getEmDashEntry, getSiteSettings } from "emdash";
+import { PortableText } from "emdash/ui";
+import NuuContent from "@nuustudio/emdash/NuuContent.astro";
+import { isNuuLayoutActive } from "@nuustudio/emdash/render";
+import Base from "../layouts/Base.astro";
+import { nuuLayoutOf } from "../utils/layout";
+import { resolveStarterSiteIdentity } from "../utils/site-identity";
+
+const { siteTitle, siteTagline } = resolveStarterSiteIdentity(await getSiteSettings());
+const { entry: home, cacheHint } = await getEmDashEntry("pages", "home");
+if (home && Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const layout = home ? nuuLayoutOf(home.data) : null;
+const useNuu = isNuuLayoutActive(layout);
+---
+
+<Base
+	title={siteTitle}
+	description={siteTagline}
+	content={home ? { collection: "pages", id: home.data.id, slug: "home" } : undefined}
+	entry={home ?? undefined}
+>
+	{
+		home && useNuu ? (
+			<NuuContent layout={layout} entry={home} collection="pages" page={{ title: home.data.title }} />
+		) : home ? (
+			<article class="container">
+				<h1 class="page-title" {...home.edit.title}>{home.data.title}</h1>
+				<div class="prose">
+					<PortableText value={home.data.content} />
+				</div>
+			</article>
+		) : (
+			<article class="container">
+				<h1 class="page-title">{siteTitle}</h1>
+				<p>
+					Open the <a href="/_emdash/admin">admin</a>, finish setup, then design a page with the slug
+					<code>home</code> in NuuStudio. It becomes this front page.
+				</p>
+			</article>
+		)
+	}
+</Base>

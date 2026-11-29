@@ -1,0 +1,106 @@
+---
+import { getMenuWithCacheHint, getSiteSettingsWithCacheHint } from "emdash";
+import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui";
+import { createPublicPageContext } from "emdash/page";
+import NuuRegion from "@nuustudio/emdash/NuuRegion.astro";
+import { resolveStarterSiteIdentity } from "../utils/site-identity";
+import "../styles/site.css";
+
+interface Props {
+	title: string;
+	pageTitle?: string | null;
+	description?: string | null;
+	image?: string | null;
+	canonical?: string | null;
+	/** Content reference for plugin page contributions on content pages */
+	content?: { collection: string; id: string; slug?: string | null };
+	/** The entry being viewed, so Theme Builder headers and footers can show its data */
+	entry?: unknown;
+	notFound?: boolean;
+}
+
+const { title, pageTitle, description, image, canonical, content, entry, notFound } = Astro.props;
+const [settingsResult, menuResult] = await Promise.all([getSiteSettingsWithCacheHint(), getMenuWithCacheHint("primary")]);
+if (Astro.cache?.enabled) {
+	Astro.cache.set(settingsResult.cacheHint);
+	Astro.cache.set(menuResult.cacheHint);
+}
+
+const { siteTitle, siteTagline, siteLogo } = resolveStarterSiteIdentity(settingsResult.data);
+const titleIncludesSiteName = title === siteTitle || title.endsWith(` | ${siteTitle}`) || title.endsWith(` — ${siteTitle}`);
+const fullTitle = titleIncludesSiteName ? title : `${title} — ${siteTitle}`;
+const pageDescription = description ?? siteTagline;
+const menu = menuResult.data;
+
+const pageCtx = createPublicPageContext({
+	Astro,
+	kind: content ? "content" : "custom",
+	pageType: "website",
+	title: fullTitle,
+	pageTitle: pageTitle ?? title,
+	description: pageDescription,
+	canonical,
+	image,
+	content,
+	siteName: siteTitle,
+});
+
+// Theme Builder templates match on collection, slug and path
+const region = {
+	collection: content?.collection ?? null,
+	slug: content?.slug ?? null,
+	notFound,
+	page: { title: pageTitle ?? title },
+	entry,
+};
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>{fullTitle}</title>
+		<EmDashHead page={pageCtx} />
+	</head>
+	<body>
+		<EmDashBodyStart page={pageCtx} />
+
+		{/* A Theme Builder header replaces this one */}
+		<NuuRegion area="header" {...region}>
+			<header class="site-header">
+				<nav>
+					<a href="/" class="brand">
+						{siteLogo ? <img src={siteLogo.url} alt={siteLogo.alt || siteTitle} /> : siteTitle}
+					</a>
+					<div class="links">
+						{
+							menu?.items.map((item) => (
+								<a href={item.url} target={item.target} rel={item.target === "_blank" ? "noopener noreferrer" : undefined}>
+									{item.label}
+								</a>
+							))
+						}
+					</div>
+				</nav>
+			</header>
+		</NuuRegion>
+
+		<main>
+			<slot />
+		</main>
+
+		{/* A Theme Builder footer replaces this one */}
+		<NuuRegion area="footer" {...region}>
+			<footer class="site-footer">
+				<span>© {new Date().getFullYear()} {siteTitle}</span>
+				<span>{siteTagline}</span>
+			</footer>
+		</NuuRegion>
+
+		{/* Theme Builder popups (each opens on its own trigger) */}
+		<NuuRegion area="popup" {...region} />
+
+		<EmDashBodyEnd page={pageCtx} />
+	</body>
+</html>

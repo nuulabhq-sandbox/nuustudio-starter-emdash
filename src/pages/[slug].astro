@@ -1,0 +1,52 @@
+---
+import { getEmDashEntry, getSeoMeta, decodeSlug, getSiteSettings } from "emdash";
+import { PortableText } from "emdash/ui";
+import NuuContent from "@nuustudio/emdash/NuuContent.astro";
+import NuuRegion from "@nuustudio/emdash/NuuRegion.astro";
+import { isNuuLayoutActive } from "@nuustudio/emdash/render";
+import Base from "../layouts/Base.astro";
+import { nuuLayoutOf } from "../utils/layout";
+import { resolveStarterSiteIdentity } from "../utils/site-identity";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const { entry: page, cacheHint } = await getEmDashEntry("pages", slug);
+if (!page) return Astro.rewrite("/404");
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const { siteTitle } = resolveStarterSiteIdentity(await getSiteSettings());
+const seo = getSeoMeta(page, {
+	siteTitle,
+	siteUrl: Astro.url.origin,
+	path: Astro.url.pathname.replace(/\/$/, ""),
+});
+
+const layout = nuuLayoutOf(page.data);
+const useNuu = isNuuLayoutActive(layout);
+---
+
+<Base
+	title={seo.title}
+	pageTitle={seo.ogTitle}
+	description={seo.description}
+	canonical={seo.canonical}
+	content={{ collection: "pages", id: page.data.id, slug }}
+	entry={page}
+>
+	{
+		useNuu ? (
+			<NuuContent layout={layout} entry={page} collection="pages" page={{ title: page.data.title }} />
+		) : (
+			// A Theme Builder body template assigned to these pages, else the page's regular content
+			<NuuRegion area="body" collection="pages" slug={slug} entry={page} page={{ title: page.data.title }}>
+				<article class="container">
+					<h1 class="page-title" {...page.edit.title}>{page.data.title}</h1>
+					<div class="prose">
+						<PortableText value={page.data.content} />
+					</div>
+				</article>
+			</NuuRegion>
+		)
+	}
+</Base>

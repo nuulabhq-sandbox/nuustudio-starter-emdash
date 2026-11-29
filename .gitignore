@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Astro / EmDash
+.astro/
+.emdash/migrations.json
+
+# Local data (wrangler dev keeps D1 and R2 here)
+.wrangler/
+data.db
+data.db-*
+uploads/
+
+# Environment and Wrangler local secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# IDE / OS
+.idea/
+.DS_Store
+*.log

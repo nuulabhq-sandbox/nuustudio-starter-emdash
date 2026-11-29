@@ -1,0 +1,38 @@
+---
+/**
+ * The page visitors see while Site Mode is Coming Soon or Maintenance
+ * (src/middleware.ts rewrites every page request here). Design it in
+ * Theme Builder: a body template assigned to "Coming soon / maintenance page".
+ * Without one, the title and message from the Site Mode panel are shown.
+ */
+import { getSiteSettingsWithCacheHint } from "emdash";
+import NuuRegion from "@nuustudio/emdash/NuuRegion.astro";
+import { siteModePage } from "@nuustudio/emdash/site-mode";
+import { resolveStarterSiteIdentity } from "../utils/site-identity";
+import "../styles/site.css";
+
+const info = await siteModePage(Astro.locals);
+const { data } = await getSiteSettingsWithCacheHint();
+const { siteTitle, siteLogo } = resolveStarterSiteIdentity(data);
+const until = info.until ? new Date(info.until) : null;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="robots" content="noindex" />
+		<title>{info.title} — {siteTitle}</title>
+	</head>
+	<body>
+		<NuuRegion area="body" maintenance page={{ title: info.title }}>
+			<main class="container narrow" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 20px;gap:14px">
+				{siteLogo ? <img src={siteLogo.url} alt={siteLogo.alt || siteTitle} style="height:44px;width:auto" /> : <strong style="font-size:18px">{siteTitle}</strong>}
+				<h1 class="page-title" style="margin:12px 0 0">{info.title}</h1>
+				<p style="max-width:520px;margin:0;color:var(--theme-muted)">{info.message}</p>
+				{until && <p style="margin:6px 0 0;font-size:14px;color:var(--theme-muted)">Back by <time datetime={info.until}>{until.toUTCString()}</time></p>}
+			</main>
+		</NuuRegion>
+	</body>
+</html>

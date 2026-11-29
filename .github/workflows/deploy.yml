@@ -1,0 +1,85 @@
+# Builds the site and deploys it to Cloudflare Workers (D1 for content, R2 for media).
+#
+# NuuStudio Launch sets everything this needs on the repo, then runs it once:
+#   secrets   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, NUU_LICENSE_KEY
+#   variables NUU_WORKER_NAME, NUU_D1_DATABASE_NAME, NUU_D1_DATABASE_ID,
+#             NUU_R2_BUCKET, NUU_NPM_REGISTRY
+# After that, every push to main deploys again.
+name: Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # A repo fresh from the template has no variables yet: skip pushes until Launch has set them up.
+    if: github.event_name != 'push' || vars.NUU_WORKER_NAME != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm version from package.json "packageManager"
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Write wrangler config
+        env:
+          NUU_WORKER_NAME: ${{ vars.NUU_WORKER_NAME }}
+          NUU_D1_DATABASE_NAME: ${{ vars.NUU_D1_DATABASE_NAME }}
+          NUU_D1_DATABASE_ID: ${{ vars.NUU_D1_DATABASE_ID }}
+          NUU_R2_BUCKET: ${{ vars.NUU_R2_BUCKET }}
+        run: node scripts/wrangler-config.mjs
+
+      - name: Point pnpm at the NuuStudio registry
+        env:
+          NUU_NPM_REGISTRY: ${{ vars.NUU_NPM_REGISTRY }}
+        run: |
+          registry="${NUU_NPM_REGISTRY:-https://nuu.studio/api/npm}"
+          registry="${registry%/}"
+          echo "@nuustudio:registry=${registry}/" > .npmrc
+          # pnpm 11 ignores \${...} in credentials from a project .npmrc, so the license key goes
+          # in the runner's user-level ~/.npmrc. It stays a reference: pnpm reads the value from
+          # NUU_LICENSE_KEY in the Install step and it's never written to disk.
+          echo "//${registry#*://}/:_authToken=\${NUU_LICENSE_KEY}" >> ~/.npmrc
+          echo "NuuStudio registry: ${registry}/"
+
+      - name: Install
+        env:
+          NUU_LICENSE_KEY: ${{ secrets.NUU_LICENSE_KEY }}
+        run: |
+          if [ -z "$NUU_LICENSE_KEY" ]; then
+            echo "::error::The NUU_LICENSE_KEY secret is missing. NuuStudio installs from the store's registry with your license key."
+            exit 1
+          fi
+          # Uses a committed pnpm-lock.yaml when there is one (the template ships without:
+          # @nuustudio/* can't be resolved without a license key)
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile
+          else
+            pnpm install --no-frozen-lockfile
+          fi
+
+      - name: Build
+        run: pnpm build
+
+      # No `wrangler d1 migrations apply`: EmDash creates and migrates its D1 tables
+      # itself on the first request and in the admin setup wizard (/_emdash/admin).
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler deploy

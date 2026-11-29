@@ -1,0 +1,34 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// NuuStudio Launch rewrites name, d1_databases and r2_buckets at deploy time
+	// from the repo's Actions variables (scripts/wrangler-config.mjs). The values
+	// here are for local development (`pnpm dev` keeps D1 and R2 in .wrangler/).
+	"name": "nuustudio-site",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": ["nodejs_compat"],
+	"workers_dev": true,
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "nuustudio-site"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "nuustudio-site"
+		}
+	],
+	// Co-editing rooms, one Durable Object per entry being edited
+	"durable_objects": {
+		"bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }]
+	},
+	"exports": {
+		"EmDashRoom": { "type": "durable-object", "storage": "sqlite" }
+	},
+	// EmDash's maintenance cron (scheduled publishing, NuuStudio's content upgrades)
+	"triggers": {
+		"crons": ["* * * * *"]
+	}
+}
